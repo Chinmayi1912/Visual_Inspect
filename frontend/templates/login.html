@@ -1,0 +1,86 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VisualInspect | Login</title>
+    <link rel="stylesheet" href="{% static 'css/login.css' %}">
+</head>
+
+<body>
+    <div class="login-container">
+
+        <div class="brand">
+            <div class="brand-icon">VI</div>
+            <h1>VisualInspect</h1>
+        </div>
+
+        <div class="login-content">
+            <h2>Welcome</h2>
+            <p class="subtitle">Sign in to your inspection workspace.</p>
+
+            {% if form.errors and request.method == "POST" %}
+                <div class="error-message">
+                    Invalid username or password. Please try again.
+                </div>
+            {% endif %}
+
+            <form method="POST" action="{% url 'login' %}">
+                {% csrf_token %}
+
+                <div class="form-group">
+                    <label for="username">Select Role</label>
+
+                    <select id="username" name="username" required>
+                        <option value="" disabled
+                            {% if not form.username.value %}selected{% endif %}>
+                            Select your role
+                        </option>
+
+                        <option value="inspector1"
+                            {% if form.username.value == "inspector1" %}selected{% endif %}>
+                            Engineer
+                        </option>
+
+                        <option value="chinmayi.m"
+                            {% if form.username.value == "chinmayi.m" %}selected{% endif %}>
+                            Administrator
+                        </option>
+
+                        <option value="supervisor1"
+                            {% if form.username.value == "supervisor1" %}selected{% endif %}>
+                            Supervisor
+                        </option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        placeholder="Enter your password"
+                        minlength="8"
+                        required
+                        autocomplete="current-password"
+                    >
+                </div>
+
+                <button type="submit" class="login-button">
+                    Sign In <span>→</span>
+                </button>
+            </form>
+        </div>
+
+        <div class="login-footer">
+            <span class="footer-star">✦</span>
+            AI-powered visual quality inspection
+        </div>
+
+    </div>
+</body>
+</html>

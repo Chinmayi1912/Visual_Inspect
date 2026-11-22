@@ -1,0 +1,1050 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VisualInspect | Inspector Dashboard</title>
+    <link rel="stylesheet" href="{% static 'css/inspector_dashboard.css' %}">
+
+    <style>
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 30, 50, 0.55);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background: white;
+            width: 100%;
+            max-width: 650px;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 28px;
+            border-radius: 16px;
+            position: relative;
+            box-shadow: 0 15px 45px rgba(0,0,0,0.2);
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 15px;
+            right: 18px;
+            border: none;
+            background: #eef2f7;
+            border-radius: 50%;
+            width: 32px;
+            height: 32px;
+            cursor: pointer;
+        }
+
+        .modal-image {
+            width: 100%;
+            max-height: 220px;
+            object-fit: contain;
+            border-radius: 10px;
+            margin: 15px 0;
+            background: #f5f7fa;
+        }
+
+        .result-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            padding: 11px 0;
+            border-bottom: 1px solid #edf0f4;
+        }
+
+        .result-row span:first-child {
+            color: #64748b;
+        }
+
+        .result-row span:last-child {
+            font-weight: 600;
+            text-align: right;
+        }
+
+        .modal-action {
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        .status-message {
+            margin-top: 20px;
+            padding: 12px;
+            border-radius: 8px;
+            background: #eef5ff;
+            color: #24518a;
+        }
+
+        .history-card {
+            background: white;
+            padding: 18px;
+            margin: 14px 0;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+        }
+
+        .history-image {
+            width: 140px;
+            max-height: 120px;
+            object-fit: contain;
+            border-radius: 8px;
+            margin: 10px 8px 0 0;
+            background: #f5f7fa;
+        }
+
+        .selected-count {
+            margin-top: 12px;
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .rejection-comment {
+            margin-top: 10px;
+            padding: 12px;
+            background: #fff1f1;
+            color: #a12b2b;
+            border-radius: 8px;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+            margin: 18px 0;
+        }
+
+        .summary-box {
+            padding: 14px 8px;
+            border-radius: 10px;
+            text-align: center;
+            background: #f1f5f9;
+        }
+
+        .summary-box strong {
+            display: block;
+            font-size: 25px;
+            margin-bottom: 5px;
+        }
+
+        .normal-result strong { color: #15803d; }
+        .defective-result strong { color: #dc2626; }
+        .failed-result strong { color: #64748b; }
+
+        .image-result-card {
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 14px;
+            margin: 12px 0;
+        }
+
+        .image-result-card img {
+            width: 100%;
+            max-height: 200px;
+            object-fit: contain;
+            background: #f5f7fa;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+        .image-result-card p { margin: 7px 0; }
+
+        .prediction-normal {
+            color: #15803d;
+            font-weight: 700;
+        }
+
+        .prediction-defective {
+            color: #dc2626;
+            font-weight: 700;
+        }
+
+        .prediction-failed {
+            color: #64748b;
+            font-weight: 700;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* CENTRED PDF CONFIRMATION POPUP */
+
+        .pdf-popup {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 2000;
+            background: rgba(15, 30, 50, 0.65);
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .pdf-popup-content {
+            background: white;
+            width: 100%;
+            max-width: 420px;
+            padding: 30px 24px;
+            border-radius: 16px;
+            text-align: center;
+            box-shadow: 0 15px 45px rgba(0, 0, 0, 0.25);
+            animation: popupAppear 0.2s ease-out;
+        }
+
+        .pdf-popup-content h2 {
+            margin: 0 0 12px;
+            color: #1e293b;
+        }
+
+        .pdf-popup-content p {
+            color: #64748b;
+            line-height: 1.6;
+        }
+
+        .pdf-popup-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 24px;
+        }
+
+        .pdf-popup-buttons button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .pdf-yes {
+            background: #2563eb;
+            color: white;
+        }
+
+        .pdf-no {
+            background: #e2e8f0;
+            color: #334155;
+        }
+
+        @keyframes popupAppear {
+            from {
+                opacity: 0;
+                transform: scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        @media (max-width: 480px) {
+            .summary-box strong { font-size: 20px; }
+            .modal-content { padding: 22px 16px; }
+            .pdf-popup-buttons { flex-direction: column; }
+        }
+    </style>
+</head>
+
+<body>
+
+<header class="topbar">
+    <div class="brand">
+        <div class="brand-icon">VI</div>
+        <span>VisualInspect</span>
+    </div>
+
+    <div class="user-section">
+        <span>Inspector Workspace</span>
+        <form method="POST" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="logout-button">Logout</button>
+        </form>
+    </div>
+</header>
+
+<main class="dashboard-container">
+
+    <section class="welcome-section">
+        <p class="eyebrow">INSPECTOR PANEL</p>
+        <h1>Welcome to your workspace</h1>
+        <p>Upload product images and track your inspection results.</p>
+    </section>
+
+    <section class="dashboard-grid">
+
+        <div class="dashboard-card">
+            <div class="card-icon">↑</div>
+            <h2>New Inspection</h2>
+            <p>Select 1–100 product images for one AI-powered quality inspection.</p>
+
+            <input
+                type="file"
+                id="imageInput"
+                accept=".jpg,.jpeg,.png"
+                multiple
+                hidden
+            >
+
+            <button type="button" id="uploadButton">
+                Upload Images
+            </button>
+
+            <p id="selectedImageCount" class="selected-count">
+                No images selected
+            </p>
+        </div>
+
+        <div class="dashboard-card">
+            <div class="card-icon">▤</div>
+            <h2>Inspection History</h2>
+            <p>View your previously submitted inspections and their results.</p>
+
+            <button type="button" id="historyButton">
+                View History
+            </button>
+        </div>
+
+    </section>
+
+    <section id="messageArea" class="status-message" hidden></section>
+
+    <section id="historySection" style="display:none; margin-top:30px;">
+        <h2>My Inspection History</h2>
+        <div id="historyContainer"></div>
+    </section>
+
+</main>
+
+<footer>
+    VisualInspect · Smart Inspection Workspace
+</footer>
+
+<!-- INSPECTION DETAILS MODAL -->
+
+<div class="modal" id="inspectionModal">
+    <div class="modal-content">
+
+        <button type="button" class="modal-close" id="closeModal">✕</button>
+
+        <h2>Inspection Details</h2>
+
+        <p id="modalInspectionId">Inspection ID: --</p>
+        <p id="modalImageCount"></p>
+
+        <img id="modalImage" class="modal-image"
+             alt="Uploaded inspection image" hidden>
+
+        <div id="modalStatus" class="status-message">
+            Processing your images...
+        </div>
+
+        <div id="modalResults" hidden>
+
+            <div class="result-row">
+                <span>Overall prediction</span>
+                <span id="modalPrediction">--</span>
+            </div>
+
+            <div class="result-row">
+                <span>Overall confidence</span>
+                <span id="modalConfidence">--</span>
+            </div>
+
+            <div class="result-row">
+                <span>Overall defect probability</span>
+                <span id="modalDefectProbability">--</span>
+            </div>
+
+            <div class="result-row">
+                <span>Review status</span>
+                <span id="modalReviewStatus">--</span>
+            </div>
+
+            <div class="result-row">
+                <span>Inspection date</span>
+                <span id="modalDate">--</span>
+            </div>
+
+            <h3 style="margin-top:22px;">Image-wise Results</h3>
+
+            <div class="summary-grid">
+                <div class="summary-box normal-result">
+                    <strong id="normalCount">0</strong>
+                    <span>Normal</span>
+                </div>
+
+                <div class="summary-box defective-result">
+                    <strong id="defectiveCount">0</strong>
+                    <span>Defective</span>
+                </div>
+
+                <div class="summary-box failed-result">
+                    <strong id="failedCount">0</strong>
+                    <span>Failed</span>
+                </div>
+            </div>
+
+            <p id="totalImageCount"></p>
+            <div id="imageResultsContainer"></div>
+
+        </div>
+
+        <button type="button" class="modal-action" id="modalHistoryButton">
+            View Full History
+        </button>
+
+    </div>
+</div>
+
+<!-- PDF DOWNLOAD CONFIRMATION POPUP -->
+
+<div class="pdf-popup" id="pdfPopup">
+    <div class="pdf-popup-content">
+
+        <h2>Inspection Completed!</h2>
+
+        <p id="pdfPopupMessage">
+            Would you like to download all NORMAL images as a PDF?
+        </p>
+
+        <div class="pdf-popup-buttons">
+            <button type="button" class="pdf-yes" id="pdfYesButton">
+                Yes, Download
+            </button>
+
+            <button type="button" class="pdf-no" id="pdfNoButton">
+                No, Thanks
+            </button>
+        </div>
+
+    </div>
+</div>
+
+<script>
+const PRODUCT_ID = 1;
+const MAX_IMAGES = 100;
+const MAX_FILE_SIZE = 5 * 1024 * 1024;
+
+const uploadButton = document.getElementById("uploadButton");
+const imageInput = document.getElementById("imageInput");
+const historyButton = document.getElementById("historyButton");
+
+const messageArea = document.getElementById("messageArea");
+const historySection = document.getElementById("historySection");
+const historyContainer = document.getElementById("historyContainer");
+
+const modal = document.getElementById("inspectionModal");
+const closeModal = document.getElementById("closeModal");
+
+const csrfToken = document.querySelector(
+    'input[name="csrfmiddlewaretoken"]'
+).value;
+
+let pollingTimer = null;
+let currentPreviewURL = null;
+
+
+// GENERAL FUNCTIONS
+
+function showMessage(message) {
+    messageArea.textContent = message;
+    messageArea.hidden = false;
+}
+
+function openModal() {
+    modal.style.display = "flex";
+}
+
+function hideModal() {
+    modal.style.display = "none";
+
+    if (pollingTimer) {
+        clearTimeout(pollingTimer);
+        pollingTimer = null;
+    }
+}
+
+closeModal.addEventListener("click", hideModal);
+
+modal.addEventListener("click", function(event) {
+    if (event.target === modal) hideModal();
+});
+
+
+// FORMAT VALUES
+
+function formatPercentage(value) {
+    if (value === null || value === undefined || value === "") {
+        return "Not available";
+    }
+
+    const number = Number(value);
+
+    if (Number.isNaN(number)) return value;
+
+    return (number <= 1 ? number * 100 : number).toFixed(2) + "%";
+}
+
+function safeImageUrl(path) {
+    if (!path) return "";
+
+    return path.startsWith("http")
+        ? path
+        : window.location.origin + path;
+}
+
+function getImages(record) {
+    if (Array.isArray(record.images) && record.images.length > 0) {
+        return record.images.filter(item => item && item.image);
+    }
+
+    if (record.image) {
+        return [{
+            image: record.image,
+            predicted_class: record.predicted_class,
+            confidence: record.confidence,
+            defect_probability: record.defect_probability,
+            model_version: record.model_version
+        }];
+    }
+
+    return [];
+}
+
+
+// IMAGE COUNTS
+
+function calculateCounts(images) {
+    const counts = {
+        NORMAL: 0,
+        DEFECTIVE: 0,
+        FAILED: 0,
+        PENDING: 0
+    };
+
+    images.forEach(item => {
+        const prediction = (item.predicted_class || "PENDING").toUpperCase();
+
+        if (Object.prototype.hasOwnProperty.call(counts, prediction)) {
+            counts[prediction]++;
+        }
+    });
+
+    return counts;
+}
+
+
+// RENDER INDIVIDUAL IMAGE RESULTS
+
+function renderImageResults(images) {
+    const container = document.getElementById("imageResultsContainer");
+    container.replaceChildren();
+
+    images.forEach((item, index) => {
+        const card = document.createElement("div");
+        card.className = "image-result-card";
+
+        const image = document.createElement("img");
+        image.src = safeImageUrl(item.image);
+        image.alt = "Inspection image " + (index + 1);
+
+        const heading = document.createElement("h4");
+        heading.textContent = "Image " + (index + 1);
+
+        const prediction = (item.predicted_class || "PENDING").toUpperCase();
+
+        const predictionElement = document.createElement("p");
+        predictionElement.textContent = "Prediction: " + prediction;
+
+        predictionElement.className =
+            prediction === "NORMAL" ? "prediction-normal" :
+            prediction === "DEFECTIVE" ? "prediction-defective" :
+            prediction === "FAILED" ? "prediction-failed" : "";
+
+        const confidence = document.createElement("p");
+        confidence.textContent =
+            "Confidence: " + formatPercentage(item.confidence);
+
+        const defectProbability = document.createElement("p");
+        defectProbability.textContent =
+            "Defect probability: " +
+            formatPercentage(item.defect_probability);
+
+        card.append(image, heading, predictionElement,
+                    confidence, defectProbability);
+
+        container.appendChild(card);
+    });
+}
+
+
+// DISPLAY INSPECTION DETAILS
+
+function displayInspection(data) {
+    const images = getImages(data);
+    const counts = calculateCounts(images);
+
+    document.getElementById("modalInspectionId").textContent =
+        "Inspection ID: " + data.id;
+
+    document.getElementById("modalImageCount").textContent =
+        "Images uploaded: " + images.length;
+
+    document.getElementById("modalPrediction").textContent =
+        data.predicted_class;
+
+    document.getElementById("modalConfidence").textContent =
+        formatPercentage(data.confidence);
+
+    document.getElementById("modalDefectProbability").textContent =
+        formatPercentage(data.defect_probability);
+
+    document.getElementById("modalReviewStatus").textContent =
+        data.review_status;
+
+    document.getElementById("modalDate").textContent =
+        new Date(data.created_at).toLocaleString();
+
+    document.getElementById("normalCount").textContent = counts.NORMAL;
+    document.getElementById("defectiveCount").textContent = counts.DEFECTIVE;
+    document.getElementById("failedCount").textContent = counts.FAILED;
+
+    document.getElementById("totalImageCount").textContent =
+        "Total images uploaded: " + images.length;
+
+    renderImageResults(images);
+
+    document.getElementById("modalResults").hidden = false;
+}
+
+
+// PDF DOWNLOAD POPUP
+
+function askToDownloadNormalPDF(inspectionId, normalCount) {
+    if (normalCount === 0) {
+        showMessage(
+            "Inspection completed. No NORMAL images are available for PDF download."
+        );
+        return;
+    }
+
+    const pdfPopup = document.getElementById("pdfPopup");
+    const pdfPopupMessage = document.getElementById("pdfPopupMessage");
+    const yesButton = document.getElementById("pdfYesButton");
+    const noButton = document.getElementById("pdfNoButton");
+
+    pdfPopupMessage.textContent =
+        normalCount + " NORMAL image(s) found. " +
+        "Would you like to download all NORMAL images as a PDF?";
+
+    pdfPopup.style.display = "flex";
+
+    yesButton.onclick = function() {
+        pdfPopup.style.display = "none";
+
+        window.location.href =
+            "/api/inspections/" + inspectionId + "/normal-pdf/";
+
+        showMessage("Your NORMAL images PDF download has been requested.");
+    };
+
+    noButton.onclick = function() {
+        pdfPopup.style.display = "none";
+        showMessage("Inspection completed. PDF download skipped.");
+    };
+}
+
+
+// POLL BACKEND UNTIL EVERY IMAGE HAS FINISHED
+
+async function checkInspection(inspectionId) {
+    try {
+        const response = await fetch(
+            "/api/inspections/my-history/",
+            { credentials: "same-origin" }
+        );
+
+        if (!response.ok) {
+            throw new Error("Could not retrieve inspection status.");
+        }
+
+        const result = await response.json();
+
+        const records = Array.isArray(result)
+            ? result
+            : (result.results || []);
+
+        const data = records.find(
+            record => Number(record.id) === Number(inspectionId)
+        );
+
+        if (!data) {
+            throw new Error("Inspection record not found.");
+        }
+
+        handleInspectionStatus(data);
+
+    } catch (error) {
+        document.getElementById("modalStatus").hidden = false;
+        document.getElementById("modalStatus").textContent =
+            "Unable to retrieve results: " + error.message;
+    }
+}
+
+function handleInspectionStatus(data) {
+    const images = getImages(data);
+    const counts = calculateCounts(images);
+
+    document.getElementById("modalImageCount").textContent =
+        "Images uploaded: " + images.length;
+
+    // Wait until every uploaded image has a final status.
+    const allImagesFinished =
+        images.length > 0 && counts.PENDING === 0;
+
+    if (!allImagesFinished) {
+        document.getElementById("modalStatus").hidden = false;
+        document.getElementById("modalStatus").textContent =
+            "AI inspection is processing " +
+            (images.length - counts.PENDING) + " of " +
+            images.length + " images...";
+
+        pollingTimer = setTimeout(
+            () => checkInspection(data.id),
+            2000
+        );
+
+        return;
+    }
+
+    // All images have finished. Show the final results.
+    displayInspection(data);
+
+    document.getElementById("modalStatus").hidden = false;
+
+    if (counts.FAILED > 0) {
+        document.getElementById("modalStatus").textContent =
+            "Processing completed. Some images failed. " +
+            "Failed images are excluded from the NORMAL PDF.";
+    } else {
+        document.getElementById("modalStatus").textContent =
+            "All images have been processed successfully.";
+    }
+
+    showMessage("Inspection processing completed.");
+
+    // Show the centred PDF popup.
+    askToDownloadNormalPDF(data.id, counts.NORMAL);
+}
+
+
+// SELECT AND UPLOAD IMAGES
+
+uploadButton.addEventListener("click", () => {
+    imageInput.click();
+});
+
+imageInput.addEventListener("change", async () => {
+    const files = Array.from(imageInput.files);
+
+    if (!files.length) return;
+
+    if (files.length > MAX_IMAGES) {
+        showMessage("You can upload a maximum of 100 images.");
+        imageInput.value = "";
+        document.getElementById("selectedImageCount").textContent =
+            "No images selected";
+        return;
+    }
+
+    const allowedTypes = ["image/jpeg", "image/png"];
+
+    for (const file of files) {
+        if (!allowedTypes.includes(file.type)) {
+            showMessage(file.name + " is not a supported JPG or PNG image.");
+            imageInput.value = "";
+            return;
+        }
+
+        if (file.size > MAX_FILE_SIZE) {
+            showMessage(file.name + " exceeds the 5 MB size limit.");
+            imageInput.value = "";
+            return;
+        }
+    }
+
+    document.getElementById("selectedImageCount").textContent =
+        files.length + " image(s) selected";
+
+    const formData = new FormData();
+    formData.append("product", PRODUCT_ID);
+
+    files.forEach(file => {
+        formData.append("images", file);
+    });
+
+    uploadButton.disabled = true;
+    historyButton.disabled = true;
+
+    document.getElementById("modalResults").hidden = true;
+    document.getElementById("modalStatus").hidden = false;
+
+    document.getElementById("modalStatus").textContent =
+        "Uploading " + files.length + " images...";
+
+    document.getElementById("modalImageCount").textContent =
+        "Images selected: " + files.length;
+
+    document.getElementById("imageResultsContainer").replaceChildren();
+
+    openModal();
+
+    const modalImage = document.getElementById("modalImage");
+
+    if (currentPreviewURL) {
+        URL.revokeObjectURL(currentPreviewURL);
+    }
+
+    currentPreviewURL = URL.createObjectURL(files[0]);
+    modalImage.src = currentPreviewURL;
+    modalImage.hidden = false;
+
+    try {
+        const response = await fetch(
+            "/api/inspections/upload/",
+            {
+                method: "POST",
+                headers: {
+                    "X-CSRFToken": csrfToken
+                },
+                credentials: "same-origin",
+                body: formData
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(JSON.stringify(data));
+        }
+
+        document.getElementById("modalInspectionId").textContent =
+            "Inspection ID: " + data.id;
+
+        document.getElementById("modalStatus").textContent =
+            files.length + " images uploaded! AI inspection is processing...";
+
+        imageInput.value = "";
+
+        checkInspection(data.id);
+
+    } catch (error) {
+        document.getElementById("modalStatus").textContent =
+            "Upload failed: " + error.message;
+
+        showMessage("Upload failed. Please check the error.");
+
+    } finally {
+        uploadButton.disabled = false;
+        historyButton.disabled = false;
+    }
+});
+
+
+// LOAD ENGINEER HISTORY
+
+async function loadHistory() {
+    historyButton.disabled = true;
+    showMessage("Loading inspection history...");
+
+    try {
+        const response = await fetch(
+            "/api/inspections/my-history/",
+            { credentials: "same-origin" }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(JSON.stringify(result));
+        }
+
+        const data = Array.isArray(result)
+            ? result
+            : (result.results || []);
+
+        historyContainer.replaceChildren();
+
+        if (data.length === 0) {
+            historyContainer.textContent = "No inspections found yet.";
+
+        } else {
+            data.forEach(item => {
+                const card = document.createElement("div");
+                card.className = "history-card";
+
+                const images = getImages(item);
+                const counts = calculateCounts(images);
+
+                const heading = document.createElement("h3");
+                heading.textContent = "Inspection #" + item.id;
+
+                const prediction = document.createElement("p");
+                prediction.textContent =
+                    "Overall prediction: " + item.predicted_class;
+
+                const confidence = document.createElement("p");
+                confidence.textContent =
+                    "Confidence: " + formatPercentage(item.confidence);
+
+                const defectProbability = document.createElement("p");
+                defectProbability.textContent =
+                    "Defect probability: " +
+                    formatPercentage(item.defect_probability);
+
+                const review = document.createElement("p");
+                review.textContent = "Review status: " + item.review_status;
+
+                const date = document.createElement("p");
+                date.textContent =
+                    "Date: " + new Date(item.created_at).toLocaleString();
+
+                const imageCount = document.createElement("p");
+                imageCount.textContent =
+                    "Images uploaded: " + images.length;
+
+                card.append(
+                    heading, prediction, confidence,
+                    defectProbability, review, date, imageCount
+                );
+
+                const summary = document.createElement("div");
+                summary.className = "summary-grid";
+
+                [
+                    {label: "Normal", value: counts.NORMAL, className: "normal-result"},
+                    {label: "Defective", value: counts.DEFECTIVE, className: "defective-result"},
+                    {label: "Failed", value: counts.FAILED, className: "failed-result"}
+                ].forEach(result => {
+                    const box = document.createElement("div");
+                    box.className = "summary-box " + result.className;
+
+                    const number = document.createElement("strong");
+                    number.textContent = result.value;
+
+                    const label = document.createElement("span");
+                    label.textContent = result.label;
+
+                    box.append(number, label);
+                    summary.appendChild(box);
+                });
+
+                card.appendChild(summary);
+
+                if (
+                    item.review_status === "REJECTED" &&
+                    item.review_comment
+                ) {
+                    const comment = document.createElement("p");
+                    comment.className = "rejection-comment";
+                    comment.textContent =
+                        "Rejection reason: " + item.review_comment;
+                    card.appendChild(comment);
+                }
+
+                images.forEach((imageItem, index) => {
+                    const imageCard = document.createElement("div");
+                    imageCard.className = "image-result-card";
+
+                    const image = document.createElement("img");
+                    image.src = safeImageUrl(imageItem.image);
+                    image.alt = "Inspection image " + (index + 1);
+
+                    const imageHeading = document.createElement("h4");
+                    imageHeading.textContent = "Image " + (index + 1);
+
+                    const imageClass =
+                        (imageItem.predicted_class || "PENDING").toUpperCase();
+
+                    const imagePrediction = document.createElement("p");
+                    imagePrediction.textContent = "Prediction: " + imageClass;
+
+                    imagePrediction.className =
+                        imageClass === "NORMAL" ? "prediction-normal" :
+                        imageClass === "DEFECTIVE" ? "prediction-defective" :
+                        imageClass === "FAILED" ? "prediction-failed" : "";
+
+                    const imageConfidence = document.createElement("p");
+                    imageConfidence.textContent =
+                        "Confidence: " + formatPercentage(imageItem.confidence);
+
+                    const imageDefectProbability = document.createElement("p");
+                    imageDefectProbability.textContent =
+                        "Defect probability: " +
+                        formatPercentage(imageItem.defect_probability);
+
+                    imageCard.append(
+                        image, imageHeading, imagePrediction,
+                        imageConfidence, imageDefectProbability
+                    );
+
+                    card.appendChild(imageCard);
+                });
+
+                // PDF download from previous inspections.
+                if (counts.NORMAL > 0 && counts.PENDING === 0) {
+                    const pdfButton = document.createElement("button");
+                    pdfButton.type = "button";
+                    pdfButton.textContent = "Download NORMAL Images PDF";
+
+                    pdfButton.addEventListener("click", () => {
+                        window.location.href =
+                            "/api/inspections/" + item.id + "/normal-pdf/";
+                    });
+
+                    card.appendChild(pdfButton);
+                }
+
+                historyContainer.appendChild(card);
+            });
+        }
+
+        historySection.style.display = "block";
+        showMessage("Inspection history loaded.");
+
+    } catch (error) {
+        showMessage("Could not load history: " + error.message);
+
+    } finally {
+        historyButton.disabled = false;
+    }
+}
+
+
+// BUTTON EVENTS
+
+historyButton.addEventListener("click", loadHistory);
+
+document.getElementById("modalHistoryButton")
+    .addEventListener("click", () => {
+        hideModal();
+        loadHistory();
+
+        historySection.scrollIntoView({
+            behavior: "smooth"
+        });
+    });
+
+</script>
+
+</body>
+</html>

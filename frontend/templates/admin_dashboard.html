@@ -1,0 +1,616 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VisualInspect | Administrator</title>
+    <link rel="stylesheet" href="{% static 'css/admin_dashboard.css' %}">
+</head>
+<body>
+
+<header class="topbar">
+    <div class="brand">
+        <div class="brand-icon">VI</div>
+        <span>VisualInspect</span>
+    </div>
+
+    <div class="user-section">
+        <span>Administrator Workspace</span>
+        <form method="POST" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="logout-button">Logout</button>
+        </form>
+    </div>
+</header>
+
+<main class="dashboard-container">
+
+    <section class="welcome-section">
+        <p class="eyebrow">ADMINISTRATOR PANEL</p>
+        <h1>Welcome to VisualInspect</h1>
+        <p>Manage products, user accounts and the inspection system.</p>
+    </section>
+
+    <div id="message" class="message"></div>
+
+    <!-- DASHBOARD CARDS -->
+    <section class="dashboard-grid">
+        <div class="dashboard-card">
+            <div class="card-icon">▣</div>
+            <h2>Product Management</h2>
+            <p>Register products and manage the products supported by the inspection system.</p>
+            <button type="button" onclick="showSection('products-section')">
+                Manage Products
+            </button>
+        </div>
+
+        <div class="dashboard-card">
+            <div class="card-icon">♙</div>
+            <h2>User Management</h2>
+            <p>Create user accounts, assign roles and manage account status.</p>
+            <button type="button" onclick="showSection('users-section')">
+                Manage Users
+            </button>
+        </div>
+    </section>
+
+    <!-- PRODUCT MANAGEMENT -->
+    <section id="products-section" class="management-section hidden">
+
+        <div class="section-heading">
+            <div>
+                <p class="eyebrow">PRODUCTS</p>
+                <h2>Product Management</h2>
+                <p>View and manage registered products.</p>
+            </div>
+            <button class="secondary-button" onclick="backToDashboard()">Back</button>
+        </div>
+
+        <div class="form-card">
+            <h3 id="product-form-heading">Register New Product</h3>
+
+            <form id="product-form">
+                <input type="hidden" id="product-db-id">
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="product-id">Product ID</label>
+                        <input id="product-id" type="text"
+                               placeholder="Example: P-PLATE02" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="product-name">Product Name</label>
+                        <input id="product-name" type="text"
+                               placeholder="Enter product name" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="product-description">Description</label>
+                    <textarea id="product-description" rows="3"
+                              placeholder="Enter product description"></textarea>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" id="product-submit-button">Add Product</button>
+                    <button type="button" class="secondary-button"
+                            onclick="resetProductForm()">Clear</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="table-card">
+            <div class="table-heading">
+                <h3>Registered Products</h3>
+                <button class="secondary-button" onclick="loadProducts()">Refresh</button>
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Product ID</th>
+                            <th>Name</th>
+                            <th>Description</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="products-table">
+                        <tr><td colspan="5">Loading products...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- USER MANAGEMENT -->
+    <section id="users-section" class="management-section hidden">
+
+        <div class="section-heading">
+            <div>
+                <p class="eyebrow">ACCOUNTS</p>
+                <h2>User Management</h2>
+                <p>Create accounts and manage system users.</p>
+            </div>
+            <button class="secondary-button" onclick="backToDashboard()">Back</button>
+        </div>
+
+        <div class="form-card">
+            <h3>Create New User</h3>
+
+            <form id="user-form">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="username">Username</label>
+                        <input id="username" type="text"
+                               placeholder="Enter username" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="email">Email Address</label>
+                        <input id="email" type="email"
+                               placeholder="Enter email address">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="role">Assign Role</label>
+                        <select id="role" required>
+                            <option value="ENGINEER">Engineer</option>
+                            <option value="SUPERVISOR">Supervisor</option>
+                            <option value="ADMIN">Administrator</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="password">Temporary Password</label>
+                        <input id="password" type="password" minlength="8"
+                               placeholder="Minimum 8 characters" required>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit">Create User</button>
+                    <button type="reset" class="secondary-button">Clear</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="table-card">
+            <div class="table-heading">
+                <h3>Registered Users</h3>
+                <button class="secondary-button" onclick="loadUsers()">Refresh</button>
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Username</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="users-table">
+                        <tr><td colspan="5">Loading users...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+</main>
+
+<footer>VisualInspect · Smart Inspection Workspace</footer>
+
+<!-- CUSTOM CONFIRMATION MODAL -->
+<div id="confirm-modal" class="modal-overlay hidden">
+    <div class="confirm-modal">
+        <div class="confirm-icon">!</div>
+
+        <h3 id="confirm-title">Confirm Action</h3>
+
+        <p id="confirm-message">
+            Are you sure you want to continue?
+        </p>
+
+        <div class="confirm-actions">
+            <button type="button" class="cancel-button"
+                    onclick="closeConfirmModal()">Cancel</button>
+
+            <button type="button" id="confirm-action-button"
+                    class="confirm-button">Confirm</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const messageBox = document.getElementById("message");
+
+    // CSRF TOKEN
+    function getCSRFToken() {
+        const cookie = document.cookie
+            .split("; ")
+            .find(row => row.startsWith("csrftoken="));
+
+        if (cookie) return cookie.split("=")[1];
+
+        return document.querySelector(
+            'input[name="csrfmiddlewaretoken"]'
+        )?.value || "";
+    }
+
+    // API REQUEST
+    async function apiRequest(url, options = {}) {
+        const headers = { ...(options.headers || {}) };
+
+        if (options.method && options.method !== "GET") {
+            headers["X-CSRFToken"] = getCSRFToken();
+        }
+
+        if (options.body && !(options.body instanceof FormData)) {
+            headers["Content-Type"] = "application/json";
+        }
+
+        const response = await fetch(url, {
+            ...options,
+            headers,
+            credentials: "same-origin"
+        });
+
+        const text = await response.text();
+        let data = null;
+
+        try {
+            data = text ? JSON.parse(text) : null;
+        } catch {
+            data = text;
+        }
+
+        if (!response.ok) {
+            let errorMessage = "Request failed.";
+
+            if (data && typeof data === "object") {
+                errorMessage = Object.entries(data)
+                    .map(([key, value]) =>
+                        `${key}: ${Array.isArray(value) ? value.join(", ") : value}`
+                    )
+                    .join(" | ");
+            } else if (typeof data === "string" && data) {
+                errorMessage = data;
+            }
+
+            throw new Error(errorMessage);
+        }
+
+        return data;
+    }
+
+    // SUCCESS / ERROR MESSAGE
+    function showMessage(text, type = "success") {
+        messageBox.textContent = text;
+        messageBox.className = `message ${type}`;
+        messageBox.style.display = "block";
+
+        window.scrollTo({ top: 0, behavior: "smooth" });
+
+        setTimeout(() => {
+            messageBox.style.display = "none";
+        }, 4500);
+    }
+
+    // DASHBOARD NAVIGATION
+    function showSection(sectionId) {
+        document.querySelector(".dashboard-grid").classList.add("hidden");
+        document.querySelector(".welcome-section").classList.add("hidden");
+
+        document.querySelectorAll(".management-section").forEach(section => {
+            section.classList.add("hidden");
+        });
+
+        document.getElementById(sectionId).classList.remove("hidden");
+
+        if (sectionId === "products-section") loadProducts();
+        if (sectionId === "users-section") loadUsers();
+    }
+
+    function backToDashboard() {
+        document.querySelectorAll(".management-section").forEach(section => {
+            section.classList.add("hidden");
+        });
+
+        document.querySelector(".dashboard-grid").classList.remove("hidden");
+        document.querySelector(".welcome-section").classList.remove("hidden");
+    }
+
+    // CUSTOM CONFIRMATION MODAL
+    let confirmCallback = null;
+
+    function showConfirmModal(message, callback, title = "Confirm Action") {
+        document.getElementById("confirm-title").textContent = title;
+        document.getElementById("confirm-message").textContent = message;
+
+        confirmCallback = callback;
+
+        document.getElementById("confirm-modal").classList.remove("hidden");
+    }
+
+    function closeConfirmModal() {
+        document.getElementById("confirm-modal").classList.add("hidden");
+        confirmCallback = null;
+    }
+
+    document.getElementById("confirm-action-button").addEventListener("click", function() {
+        const callback = confirmCallback;
+        closeConfirmModal();
+
+        if (callback) callback();
+    });
+
+    // Close modal when clicking outside it
+    document.getElementById("confirm-modal").addEventListener("click", function(event) {
+        if (event.target === this) {
+            closeConfirmModal();
+        }
+    });
+
+    // Close modal using Escape key
+    document.addEventListener("keydown", function(event) {
+        if (event.key === "Escape") {
+            closeConfirmModal();
+        }
+    });
+
+    // ---------------- PRODUCTS ----------------
+
+    async function loadProducts() {
+        const tbody = document.getElementById("products-table");
+        tbody.innerHTML = '<tr><td colspan="5">Loading products...</td></tr>';
+
+        try {
+            const products = await apiRequest("/api/products/");
+            const items = Array.isArray(products) ? products : products.results || [];
+
+            if (!items.length) {
+                tbody.innerHTML = '<tr><td colspan="5">No products registered.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = items.map(product => `
+                <tr>
+                    <td>${escapeHTML(product.product_id)}</td>
+                    <td>${escapeHTML(product.name)}</td>
+                    <td>${escapeHTML(product.description || "-")}</td>
+                    <td>
+                        <span class="status ${product.is_active ? "active" : "inactive"}">
+                            ${product.is_active ? "Active" : "Inactive"}
+                        </span>
+                    </td>
+                    <td>
+                        <div class="action-buttons">
+                            <button class="small-button edit-button"
+                                onclick="editProduct(${product.id}, '${escapeJS(product.product_id)}', '${escapeJS(product.name)}', '${escapeJS(product.description || "")}')">
+                                Edit
+                            </button>
+
+                            <button class="small-button ${product.is_active ? "deactivate-button" : "activate-button"}"
+                                onclick="toggleProduct(${product.id}, ${!product.is_active})">
+                                ${product.is_active ? "Deactivate" : "Activate"}
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `).join("");
+
+        } catch (error) {
+            tbody.innerHTML = `<tr><td colspan="5">${escapeHTML(error.message)}</td></tr>`;
+        }
+    }
+
+    // ADD / UPDATE PRODUCT
+    document.getElementById("product-form").addEventListener("submit", async function(event) {
+        event.preventDefault();
+
+        const id = document.getElementById("product-db-id").value;
+
+        const productData = {
+            product_id: document.getElementById("product-id").value.trim(),
+            name: document.getElementById("product-name").value.trim(),
+            description: document.getElementById("product-description").value.trim()
+        };
+
+        try {
+            if (id) {
+                await apiRequest(`/api/products/${id}/`, {
+                    method: "PATCH",
+                    body: JSON.stringify(productData)
+                });
+
+                showMessage("Product updated successfully.");
+            } else {
+                await apiRequest("/api/products/", {
+                    method: "POST",
+                    body: JSON.stringify(productData)
+                });
+
+                showMessage("Product registered successfully.");
+            }
+
+            resetProductForm();
+            loadProducts();
+
+        } catch (error) {
+            showMessage(error.message, "error");
+        }
+    });
+
+    function editProduct(id, productId, name, description) {
+        document.getElementById("product-db-id").value = id;
+        document.getElementById("product-id").value = productId;
+        document.getElementById("product-name").value = name;
+        document.getElementById("product-description").value = description;
+
+        document.getElementById("product-form-heading").textContent = "Edit Product";
+        document.getElementById("product-submit-button").textContent = "Save Changes";
+
+        document.getElementById("product-form").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function resetProductForm() {
+        document.getElementById("product-form").reset();
+        document.getElementById("product-db-id").value = "";
+        document.getElementById("product-form-heading").textContent = "Register New Product";
+        document.getElementById("product-submit-button").textContent = "Add Product";
+    }
+
+    // ACTIVATE / DEACTIVATE PRODUCT
+    function toggleProduct(id, active) {
+        const action = active ? "activate" : "deactivate";
+
+        showConfirmModal(
+            `Are you sure you want to ${action} this product?`,
+            async () => {
+                try {
+                    await apiRequest(`/api/products/${id}/`, {
+                        method: "PATCH",
+                        body: JSON.stringify({ is_active: active })
+                    });
+
+                    showMessage(`Product ${action}d successfully.`);
+                    loadProducts();
+
+                } catch (error) {
+                    showMessage(error.message, "error");
+                }
+            },
+            active ? "Activate Product" : "Deactivate Product"
+        );
+    }
+
+    // ---------------- USERS ----------------
+
+    async function loadUsers() {
+        const tbody = document.getElementById("users-table");
+        tbody.innerHTML = '<tr><td colspan="5">Loading users...</td></tr>';
+
+        try {
+            const users = await apiRequest("/api/users/");
+            const items = Array.isArray(users) ? users : users.results || [];
+
+            if (!items.length) {
+                tbody.innerHTML = '<tr><td colspan="5">No users found.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = items.map(user => `
+                <tr>
+                    <td>${escapeHTML(user.username)}</td>
+                    <td>${escapeHTML(user.email || "-")}</td>
+                    <td>${formatRole(user.role)}</td>
+                    <td>
+                        <span class="status ${user.is_active ? "active" : "inactive"}">
+                            ${user.is_active ? "Active" : "Inactive"}
+                        </span>
+                    </td>
+                    <td>
+                        <button class="small-button ${user.is_active ? "deactivate-button" : "activate-button"}"
+                            onclick="toggleUser(${user.id}, ${!user.is_active})">
+                            ${user.is_active ? "Deactivate" : "Activate"}
+                        </button>
+                    </td>
+                </tr>
+            `).join("");
+
+        } catch (error) {
+            tbody.innerHTML = `<tr><td colspan="5">${escapeHTML(error.message)}</td></tr>`;
+        }
+    }
+
+    // CREATE USER
+    document.getElementById("user-form").addEventListener("submit", async function(event) {
+        event.preventDefault();
+
+        const userData = {
+            username: document.getElementById("username").value.trim(),
+            email: document.getElementById("email").value.trim(),
+            role: document.getElementById("role").value,
+            password: document.getElementById("password").value,
+            is_active: true
+        };
+
+        try {
+            await apiRequest("/api/users/", {
+                method: "POST",
+                body: JSON.stringify(userData)
+            });
+
+            showMessage("User account created successfully.");
+            this.reset();
+            loadUsers();
+
+        } catch (error) {
+            showMessage(error.message, "error");
+        }
+    });
+
+    // ACTIVATE / DEACTIVATE USER
+    function toggleUser(id, active) {
+        const action = active ? "activate" : "deactivate";
+
+        showConfirmModal(
+            `Are you sure you want to ${action} this user?`,
+            async () => {
+                try {
+                    await apiRequest(`/api/users/${id}/`, {
+                        method: "PATCH",
+                        body: JSON.stringify({ is_active: active })
+                    });
+
+                    showMessage(`User ${action}d successfully.`);
+                    loadUsers();
+
+                } catch (error) {
+                    showMessage(error.message, "error");
+                }
+            },
+            active ? "Activate User" : "Deactivate User"
+        );
+    }
+
+    // HELPERS
+    function formatRole(role) {
+        const roles = {
+            ADMIN: "Administrator",
+            ENGINEER: "Engineer",
+            SUPERVISOR: "Supervisor"
+        };
+
+        return roles[role] || role;
+    }
+
+    function escapeHTML(value) {
+        return String(value ?? "").replace(/[&<>"']/g, char => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        })[char]);
+    }
+
+    function escapeJS(value) {
+        return String(value ?? "")
+            .replace(/\\/g, "\\\\")
+            .replace(/'/g, "\\'")
+            .replace(/\r/g, "\\r")
+            .replace(/\n/g, "\\n");
+    }
+</script>
+
+</body>
+</html>
